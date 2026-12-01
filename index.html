@@ -416,50 +416,75 @@ function signOut() { S.code = null; ls('ii_code', null); try { localStorage.remo
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 var ANDROID = /Android/i.test(navigator.userAgent);
 var rec = null, recOn = false, recWanted = false, finals = '', interim = '', recStart = 0, timerT = null, stopWait = null, recBlocked = false;
+var heard = false, startT = null, restarts = [];
+var DEBUG = /[?&]debug=1/.test(location.search), dbgLines = [];
+function dbg(m) {
+  if (!DEBUG) return;
+  dbgLines.push(new Date().toTimeString().slice(3, 8) + ' ' + m); dbgLines = dbgLines.slice(-12);
+  var d = $('dbg'); if (!d) { d = el('div', { id: 'dbg', style: 'position:fixed;left:0;right:0;bottom:0;max-height:34vh;overflow:auto;background:#000;color:#0f0;font:11px monospace;padding:6px;z-index:99;white-space:pre-wrap' }); document.body.appendChild(d); }
+  d.textContent = dbgLines.join('\n');
+}
 function lang() { return ls('ii_lang') || 'en-US'; }
 function newRec() {
   var r = new SR();
   // Android Chrome repeats earlier words in continuous mode, so there we listen phrase by phrase and restart.
   r.lang = lang(); r.continuous = !ANDROID; r.interimResults = true; r.maxAlternatives = 1;
-  r.onstart = function () { recOn = true; recBlocked = false; paintListen(); };
+  r.onstart = function () { recOn = true; recBlocked = false; dbg('start'); paintListen(); };
+  r.onaudiostart = function () { heard = true; clearTimeout(startT); dbg('audiostart'); paintListen(); };
+  r.onspeechstart = function () { dbg('speechstart'); };
   r.onresult = function (ev) {
-    interim = '';
+    heard = true; interim = '';
     for (var i = ev.resultIndex; i < ev.results.length; i++) {
       var t = ev.results[i][0].transcript;
       if (ev.results[i].isFinal) { t = t.trim(); if (t && finals.slice(-t.length).toLowerCase() !== t.toLowerCase()) finals = (finals + ' ' + t).replace(/\s+/g, ' ').trim(); }
       else interim += t;
     }
+    dbg('result "' + (interim || finals).slice(-30) + '"');
     paintWords();
   };
   r.onerror = function (ev) {
-    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { recWanted = false; recBlocked = true; note('Tap the mic to start. If Chrome asks, allow the microphone.', false); }
-    else if (ev.error === 'audio-capture') { recWanted = false; recBlocked = true; note('No microphone found. Use the keyboard instead.', true); }
-    else if (ev.error === 'network') { note('Voice needs the internet. You can type instead.', true); }
+    dbg('error ' + ev.error);
+    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { giveUp('Tap the mic to start. When Chrome asks to use the microphone, tap Allow.'); }
+    else if (ev.error === 'audio-capture') { giveUp('No microphone found. Use the keyboard instead.', true); }
+    else if (ev.error === 'network') { giveUp('Voice needs the internet. You can type instead.', true); }
   };
   r.onend = function () {
-    recOn = false;
-    if (finals || interim) { if (interim) { finals = (finals + ' ' + interim).trim(); interim = ''; } }
+    recOn = false; dbg('end');
+    if (interim) { finals = (finals + ' ' + interim).trim(); interim = ''; }
     if (stopWait) { var f = stopWait; stopWait = null; f(); return; }
-    if (recWanted) { try { r.start(); return; } catch (e) {} }
+    if (recWanted) {
+      // keep listening through pauses, but don't spin if the mic never really started
+      var now = Date.now(); restarts = restarts.filter(function (t) { return now - t < 8000; }); restarts.push(now);
+      if (!heard && restarts.length > 3) { giveUp('The microphone didn\'t start. Tap the mic to try again.'); return; }
+      try { r.start(); return; } catch (e) { dbg('restart failed ' + e.message); }
+    }
     paintListen();
   };
   return r;
 }
+function giveUp(msg, warn) {
+  recWanted = false; recBlocked = true; clearTimeout(startT);
+  clearInterval(timerT); timerT = null;
+  try { rec && rec.abort(); } catch (e) {}
+  note(msg, warn); paintListen();
+}
 function note(msg, warn) {
-  var n = S.view === 'desk' ? null : $('lsNote');
-  if (S.view === 'desk') { var l = $('qLive'); l.hidden = false; l.textContent = msg; return; }
-  n.hidden = !msg; n.textContent = msg || ''; n.classList.toggle('warn', !!warn);
+  if (S.view === 'desk') { var l = $('qLive'); l.hidden = !msg; l.textContent = msg || ''; return; }
+  var n = $('lsNote'); n.hidden = !msg; n.textContent = msg || ''; n.classList.toggle('warn', !!warn);
 }
 function startRec() {
   if (!SR) return false;
   if (!rec) rec = newRec();
-  recWanted = true; stopWait = null;
-  try { rec.start(); } catch (e) { /* already started */ }
+  recWanted = true; stopWait = null; heard = false; restarts = [];
+  try { rec.start(); dbg('start()'); } catch (e) { dbg('start() threw ' + e.message); }
+  clearTimeout(startT);
+  // If no sound reaches us within a few seconds, say so instead of pretending to listen.
+  startT = setTimeout(function () { if (recWanted && !heard) giveUp('The microphone didn\'t start. Tap the mic to try again.'); }, 5000);
   if (!timerT) { recStart = Date.now(); timerT = setInterval(paintTimer, 500); }
   return true;
 }
 function stopRec(abort) {
-  recWanted = false;
+  recWanted = false; clearTimeout(startT);
   clearInterval(timerT); timerT = null;
   if (!rec) return Promise.resolve();
   return new Promise(function (res) {
@@ -473,39 +498,53 @@ function paintTimer() { var s = Math.floor((Date.now() - recStart) / 1000); $('l
 function paintWords() {
   if (S.view === 'desk') {
     var l = $('qLive'); l.hidden = false; l.textContent = '';
-    l.appendChild(el('span', { text: finals ? finals + ' ' : (interim ? '' : 'Listening… say your idea') }));
+    l.appendChild(el('span', { text: finals ? finals + ' ' : (interim ? '' : (heard ? 'Listening… say your idea' : 'Starting the microphone…')) }));
     if (interim) l.appendChild(el('span', { class: 'interim', text: interim }));
     return;
   }
   var w = $('lsWords'); w.textContent = '';
-  if (!finals && !interim) { w.appendChild(el('span', { class: 'ph', text: recBlocked ? '' : 'Go ahead — say the idea, and how important it is if you like.' })); return; }
+  var on = recOn || recWanted;
+  if (!finals && !interim) { w.appendChild(el('span', { class: 'ph', text: recBlocked || !on ? '' : heard ? 'Go ahead — say the idea, and how important it is if you like.' : 'Starting the microphone…' })); return; }
   if (finals) w.appendChild(document.createTextNode(finals + ' '));
   if (interim) w.appendChild(el('span', { class: 'interim', text: interim }));
 }
 function paintListen() {
-  var listening = recOn || recWanted;
-  $('lsRing').classList.toggle('idle', !listening);
-  $('icStop').hidden = !listening; $('icMic').hidden = listening;
-  $('lsBtn').setAttribute('aria-label', listening ? 'Stop' : 'Start talking');
-  $('lsTitle').textContent = listening ? 'Listening…' : (finals ? 'Paused' : 'Ready');
-  $('lsBtnLbl').textContent = listening ? 'Tap to stop' : (finals ? 'Tap to keep talking' : 'Tap to talk');
-  $('lsSub').textContent = listening ? 'Then check the name and details, and save' : (finals ? '' : 'Then check the name and details, and save');
+  var on = recOn || recWanted;
+  var live = on && heard;              // the mic is really hearing us
+  $('lsRing').classList.toggle('idle', !live);
+  $('icStop').hidden = !on; $('icMic').hidden = on;
+  $('lsBtn').setAttribute('aria-label', on ? 'Stop' : 'Start talking');
+  $('lsTitle').textContent = live ? 'Listening…' : on ? 'Starting…' : (finals ? 'Paused' : 'Ready');
+  $('lsBtnLbl').textContent = on ? 'Tap to stop' : (finals ? 'Tap to keep talking' : 'Tap to talk');
+  $('lsSub').textContent = on || !finals ? 'Then check the name and details, and save' : '';
   $('lsCap').textContent = S.listenFor === 'append' ? 'Adding to your idea' : "What you're saying";
-  var q = $('qMic'); if (q) q.classList.toggle('on', S.view === 'desk' && listening);
+  var q = $('qMic'); if (q) q.classList.toggle('on', S.view === 'desk' && on);
   paintWords();
+}
+function micState() {
+  try { return navigator.permissions.query({ name: 'microphone' }).then(function (p) { return p.state; }, function () { return 'unknown'; }); }
+  catch (e) { return Promise.resolve('unknown'); }
 }
 
 /* phone listening flow */
-function startListening(forWhat) {
+// fromTap: started by a tap (Chrome only shows its microphone question after a tap)
+function startListening(forWhat, fromTap) {
   S.listenFor = forWhat;
-  finals = ''; interim = ''; recBlocked = false; note('');
+  finals = ''; interim = ''; recBlocked = false; heard = false; note('');
   show('listen'); $('lsTimer').textContent = '0:00';
   if (!SR) { toForm(); toast('Voice isn\'t available in this browser — type it instead'); return; }
-  startRec(); paintListen();
+  if (fromTap) { startRec(); paintListen(); return; }
+  paintListen();
+  micState().then(function (st) {
+    dbg('mic permission ' + st);
+    if (S.view !== 'listen') return;
+    if (st === 'granted') { startRec(); paintListen(); }
+    else note(st === 'denied' ? 'The microphone is blocked for this app. Allow it in Chrome: ⋮ → Settings → Site settings → Microphone.' : 'Tap the mic to start. The first time, Chrome asks to use the microphone — tap Allow.', st === 'denied');
+  });
 }
 $('lsBtn').onclick = function () {
   if (recOn || recWanted) finishListening();
-  else { note(''); startRec(); paintListen(); }
+  else { note(''); recBlocked = false; startRec(); paintListen(); }
 };
 function finishListening() {
   var draftHad = S.draft.name || S.draft.description;
@@ -564,7 +603,7 @@ function toForm(focusName) {
 }
 $('fmName').oninput = function () { S.draft.name = this.value; };
 $('fmDesc').oninput = function () { S.draft.description = this.value; };
-$('fmTalk').onclick = function () { startListening((S.draft.name || S.draft.description) ? 'append' : 'new'); };
+$('fmTalk').onclick = function () { startListening((S.draft.name || S.draft.description) ? 'append' : 'new', true); };
 $('fmCancel').onclick = function () { resetDraft(); show('list'); renderAll(); };
 $('fmSave').onclick = function () { saveDraft(S.draft, 'phone'); };
 
@@ -710,7 +749,7 @@ function renderAll() {
 }
 $('lSearch').oninput = function () { S.search = this.value; renderAll(); };
 $('dSearch').oninput = function () { S.search = this.value; renderAll(); };
-$('lFab').onclick = function () { resetDraft(); startListening('new'); };
+$('lFab').onclick = function () { resetDraft(); startListening('new', true); };
 $('dtBack').onclick = function () { flushDetail(); show('list'); renderAll(); };
 
 /* ====== detail (shared) ====== */
@@ -860,12 +899,23 @@ document.addEventListener('visibilitychange', function () {
   if (document.hidden) { S.hiddenAt = Date.now(); flushDetail(); if (S.view === 'listen' && (recOn || recWanted)) { /* Chrome stops the mic in the background */ } return; }
   var away = S.hiddenAt && Date.now() - S.hiddenAt > AWAY_MS;
   if (!isDesk() && S.code && away && (S.view === 'list' || S.view === 'detail' || (S.view === 'form' && !S.draft.name && !S.draft.description))) { resetDraft(); startListening('new'); }
-  else if (S.view === 'listen' && !recOn && recWanted) startRec();
+  else if (S.view === 'listen' && !recOn && recWanted) { recWanted = false; paintListen(); note('Tap the mic to keep talking.'); }
   refresh();
 });
 window.addEventListener('online', refresh);
 window.matchMedia('(min-width: 900px)').addEventListener('change', function () { S.view = null; route(); });
 setInterval(function () { if (!document.hidden) refresh(); }, 30000);
+
+/* ====== no autofill popups (Dashlane, Chrome) on our text boxes ====== */
+function noAutofill(root) {
+  (root.querySelectorAll ? root.querySelectorAll('input,textarea') : []).forEach(function (e) {
+    e.setAttribute('autocomplete', 'off'); e.setAttribute('data-form-type', 'other');
+    e.setAttribute('data-lpignore', 'true'); e.setAttribute('data-1p-ignore', 'true');
+  });
+}
+noAutofill(document);
+new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) noAutofill(n.parentNode || n); }); }); })
+  .observe(document.body, { childList: true, subtree: true });
 
 /* ====== start ====== */
 (function start() {
