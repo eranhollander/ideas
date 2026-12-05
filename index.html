@@ -330,7 +330,7 @@ textarea.in{resize:none;line-height:1.45;min-height:110px}
 /* ====== config ====== */
 var SERVER = 'https://script.google.com/macros/s/AKfycbyCffcZK2qo6vTR1n_IWfpL5V227zDGP9WdhyduSzQmGICoE7WUxLstOl4z-a1BRczk/exec';
 (function(){ try { var q = new URLSearchParams(location.search).get('server'); if (q) SERVER = q; } catch (e) {} })();
-var VERSION = 'v4';
+var VERSION = 'v5';
 var AWAY_MS = 60 * 1000; // phone: back after this long → straight to listening
 
 /* ====== helpers ====== */
@@ -663,6 +663,56 @@ $('fmDiscard').onclick = function () {
   toast('Discarded', { label: 'Undo', fn: function () { stopRec(true); S.draft = gone; toForm(false, true); } });
 };
 
+/* ====== look-alike check on the device (works even without the AI key) ====== */
+var LA_STOP = ('the a an and or to of for on in at by from with without into about as is are be been was were it its this that these those ' +
+  'i im me my we our us you your he she they them their his her there here what which who how when where why ' +
+  'so can could should would will need needs want wants like just also maybe think thinking really very some something thing things ' +
+  'do does doing done make made get got have has had go goes going want lets let ok okay yes no not more most each both all any other ' +
+  'after before during while see seen look also again still even only then than ' +
+  'idea ideas priority high medium low urgent important nice item add adding new one way kind sort').split(' ');
+var LA_STOPSET = {}; LA_STOP.forEach(function (w) { LA_STOPSET[w] = 1; });
+var LA_SYN = { transfer: 'move', migrate: 'move', moving: 'move', shift: 'move', app: 'application', apps: 'application', applications: 'application',
+  mail: 'email', emails: 'email', emailing: 'email', contact: 'email', reach: 'email', iphones: 'iphone', ios: 'iphone',
+  colour: 'color', colours: 'color', remove: 'delete', erase: 'delete', drop: 'delete', recordings: 'record', recording: 'record', recorder: 'record',
+  rerecord: 'record', transcription: 'transcript', transcripts: 'transcript', transcribe: 'transcript', transcribing: 'transcript',
+  kids: 'student', kid: 'student', students: 'student', pupils: 'student', teachers: 'teacher', lessons: 'lesson', classes: 'class',
+  fix: 'issue', bug: 'issue', bugs: 'issue', problem: 'issue', problems: 'issue', issues: 'issue', shorten: 'speed', faster: 'speed', speed: 'speed',
+  survey: 'survey', surveys: 'survey', quiz: 'quiz', quizzes: 'quiz', test: 'test', tests: 'test', testing: 'test' };
+function laStem(w) {
+  if (LA_SYN[w]) return LA_SYN[w];
+  if (w.length > 5 && /ing$/.test(w)) w = w.slice(0, -3);
+  else if (w.length > 4 && /ed$/.test(w)) w = w.slice(0, -2);
+  else if (w.length > 4 && /ies$/.test(w)) w = w.slice(0, -3) + 'y';
+  else if (w.length > 3 && /s$/.test(w) && !/ss$/.test(w)) w = w.slice(0, -1);
+  return LA_SYN[w] || w;
+}
+function laWords(s) {
+  var out = {};
+  String(s || '').toLowerCase().replace(/\b(high|medium|low)\s+prior\w*/g, ' ').replace(/[^a-z0-9֐-׿' ]+/g, ' ').replace(/'s\b|'/g, '')
+    .split(/\s+/).forEach(function (w) { if (w.length > 2 && !LA_STOPSET[w]) { w = laStem(w); if (w.length > 2 && !LA_STOPSET[w]) out[w] = 1; } });
+  return out;
+}
+// Returns {idea, why} for the saved idea that shares the most key words, or null.
+function localMatch(idea, all) {
+  var a = laWords(idea.name + ' ' + idea.description), na = Object.keys(a).length;
+  if (!na) return null;
+  var best = null, bestS = 0;
+  all.forEach(function (i) {
+    if (i.id === idea.id) return;
+    var b = laWords(i.name + ' ' + i.description + ' ' + (i.additions || []).map(function (x) { return x.text; }).join(' '));
+    var nb = Object.keys(b).length, inter = 0, shared = [];
+    for (var k in a) if (b[k]) { inter++; shared.push(k); }
+    if (!nb || !inter) return;
+    var small = Math.min(na, nb);
+    // most of the shorter idea's key words appear in the other one
+    var s = inter / small;
+    var ok = (inter >= 2 && s >= 0.6) || (small <= 2 && inter === small && small >= 1 && na <= 3);
+    var sc = s + inter / 100;
+    if (ok && (sc > bestS || (sc === bestS && i.status !== 'done'))) { bestS = sc; best = { idea: i, why: 'similar wording' }; }
+  });
+  return best;
+}
+
 /* ====== saving + look-alike ====== */
 var pendingSave = null; // {idea, origin}
 function saveDraft(d, origin) {
@@ -670,6 +720,9 @@ function saveDraft(d, origin) {
   if (!name && !desc) { toast('Say or type the idea first'); return; }
   var idea = { id: uid(), name: name || firstWords(desc), description: desc, priority: d.priority || 'medium', source: origin === 'voice' ? 'phone' : origin };
   pendingSave = { idea: idea, origin: origin };
+  // Check on the device first (catches same-topic ideas even when the server's AI isn't available), then the server's AI check.
+  var lm = localMatch(idea, S.ideas);
+  if (lm) { showMatch(lm.idea, lm.why, idea, origin); return; }
   busy(true, 'Saving…');
   api('save', { idea: idea, mode: 'auto' }).then(function (j) {
     busy(false);
@@ -698,7 +751,16 @@ function chooseMatch(mode, targetId) {
     if (!j.ok) throw { server: j.error };
     takeIdeas(j.ideas);
     afterSaved(j.savedId, ps.origin, mode === 'add' ? 'Added to your idea' : mode === 'replace' ? 'Replaced' : 'Saved as a new idea');
-  }).catch(function (e) { busy(false); if (!(e && e.signin)) toast('Couldn\'t save — check your connection and try again'); });
+  }).catch(function (e) {
+    busy(false);
+    if (e && e.signin) return;
+    if (e && e.net && mode === 'new') { // offline: keep it on the device and sync later
+      queue({ op: 'save', idea: ps.idea });
+      S.ideas.push(Object.assign({}, ps.idea, { status: 'open', created: new Date().toISOString(), updated: new Date().toISOString(), additions: [], pending: true }));
+      saveCache(); afterSaved(ps.idea.id, ps.origin, 'Saved on this device — it will sync when you\'re online'); return;
+    }
+    pendingSave = ps; toast('Couldn\'t save — check your connection and try again');
+  });
 }
 function afterSaved(id, origin, msg) {
   pendingSave = null;
