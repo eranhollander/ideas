@@ -87,15 +87,30 @@ textarea.in{resize:none;line-height:1.45;min-height:110px}
 .ghead .n{color:var(--mut);font-weight:500}
 .dot{width:10px;height:10px;border-radius:50%}
 .card{background:#fff;border-radius:14px;border:1px solid var(--line);overflow:hidden}
-.row{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border:0;border-top:1px solid #eef2f7;background:#fff;width:100%;text-align:left;min-height:44px}
-.row:first-child{border-top:0}
-.row:active{background:#f1f5f9}
+.item{display:flex;align-items:stretch;border-top:1px solid #eef2f7;background:#fff;transition:opacity .25s}
+.item:first-child{border-top:0}
+.item.leaving{opacity:.35}
+.chk{flex:0 0 52px;display:flex;align-items:center;justify-content:center;border:0;background:none;padding:0 0 0 4px}
+.chk .c{width:26px;height:26px;border-radius:50%;border:2px solid var(--line2);display:flex;align-items:center;justify-content:center;transition:background .15s,border-color .15s}
+.chk .c svg{opacity:0;transition:opacity .15s}
+@media (hover:hover){.chk:hover .c{border-color:#16a34a}.chk:not(.on):hover .c svg{opacity:.35}.chk:not(.on):hover .c{background:#16a34a33}}
+.chk.on .c{background:#16a34a;border-color:#16a34a}
+.chk.on .c svg{opacity:1}
+.chk:active .c{transform:scale(.9)}
+.row{display:flex;flex-direction:column;gap:3px;padding:12px 14px 12px 0;border:0;background:transparent;flex:1;min-width:0;text-align:left;min-height:44px}
+.item:has(.row:active){background:#f1f5f9}
 .row .t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .row .nm{font-weight:600;font-size:16px}
 .row .dt{font-size:12px;color:var(--mut);white-space:nowrap}
 .row .ds{font-size:14px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row.sel{background:#eff6ff}
-.row.isdone .nm{color:var(--mut);text-decoration:line-through}
+.item.sel{background:#eff6ff}
+.item.isdone .nm{color:var(--mut);text-decoration:line-through}
+.item.isdone .ds{color:#94a3b8}
+.donehead{display:flex;align-items:center;gap:8px;margin-top:14px;padding:0 4px;min-height:44px;border:0;background:none;font-size:13px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em;width:100%;text-align:left}
+.donehead .n{color:var(--mut);font-weight:500}
+.donehead .chev{margin-left:auto;transition:transform .2s;color:var(--mut)}
+.donehead[aria-expanded=true] .chev{transform:rotate(180deg)}
+.donehead .dd{width:18px;height:18px;border-radius:50%;background:#16a34a;display:flex;align-items:center;justify-content:center}
 .pend{font-size:11px;color:#b45309;font-weight:600}
 .empty{padding:40px 10px;text-align:center;color:var(--mut);font-size:15px;line-height:1.5}
 .fab{position:fixed;right:20px;bottom:calc(28px + env(safe-area-inset-bottom));width:64px;height:64px;border-radius:50%;border:0;background:var(--blue);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(29,78,216,.35);z-index:5}
@@ -112,6 +127,14 @@ textarea.in{resize:none;line-height:1.45;min-height:110px}
 .add .x{font-size:15px;line-height:1.5;color:#1e293b;white-space:pre-wrap}
 .dfoot{margin-top:auto;padding:16px 20px 28px;display:flex;flex-direction:column;gap:10px}
 .saved{font-size:12px;color:#16a34a;min-height:16px}
+.donebtn{min-height:44px;padding:0 18px 0 14px;border-radius:22px;border:0;background:#16a34a;color:#fff;font-weight:600;font-size:16px;display:inline-flex;align-items:center;gap:8px}
+.donebtn.undo{background:#fff;color:var(--ink2);border:1px solid var(--line2)}
+.donebtn:active{transform:scale(.97)}
+.decide{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.decide button{min-height:60px;border-radius:30px;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px}
+.decide .disc{border:1px solid var(--line2);background:#fff;color:#b91c1c}
+.decide .sv{border:0;background:var(--blue);color:#fff;box-shadow:0 6px 16px rgba(29,78,216,.3)}
+.decide button:active{transform:scale(.98)}
 
 /* similar sheet */
 .scrim{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
@@ -128,7 +151,11 @@ textarea.in{resize:none;line-height:1.45;min-height:110px}
 .choice b{font-size:16px}.choice span{font-size:12px;color:#dbeafe}
 
 /* toast */
-.toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;font-weight:500;z-index:40;max-width:calc(100% - 40px);box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:6px 6px 6px 18px;min-height:44px;border-radius:12px;font-size:14px;font-weight:500;z-index:40;width:max-content;max-width:calc(100% - 40px);box-shadow:0 8px 24px rgba(0,0,0,.2);display:flex;align-items:center;gap:10px}
+.toast .tm{padding:6px 12px 6px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.toast .ta{flex-shrink:0;min-height:36px;padding:0 14px;border:0;border-radius:9px;background:rgba(255,255,255,.14);color:#93c5fd;font-weight:700;font-size:14px}
+.toast.top{bottom:auto;top:calc(64px + env(safe-area-inset-top));background:#fff;color:var(--ink)}
+.toast.top .ta{background:#eff6ff;color:var(--blue)}
 
 /* sign in */
 #v-signin{align-items:center;justify-content:center;padding:24px;gap:16px;text-align:center}
@@ -187,7 +214,7 @@ textarea.in{resize:none;line-height:1.45;min-height:110px}
 <!-- PHONE: LISTENING -->
 <section id="v-listen" class="view phone" hidden>
   <div class="bar">
-    <button class="lnk" id="lsCancel">Cancel</button>
+    <button class="lnk" id="lsCancel"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>My ideas</button>
     <div class="title h" id="lsTitle">Listening…</div>
     <button class="lnk" id="lsKeys"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>Keyboard</button>
   </div>
@@ -210,7 +237,7 @@ textarea.in{resize:none;line-height:1.45;min-height:110px}
 <section id="v-form" class="view phone" hidden>
   <div class="bar">
     <button class="lnk" id="fmCancel">Cancel</button>
-    <div class="title h">New idea</div>
+    <div class="title h" id="fmTitle">New idea</div>
     <button class="pill" id="fmSave">Save</button>
   </div>
   <div class="formbody">
@@ -220,7 +247,15 @@ textarea.in{resize:none;line-height:1.45;min-height:110px}
       <div class="seg" id="fmPrio"></div>
     </div>
   </div>
-  <div class="formfoot">
+  <div class="formfoot" id="fmVoiceFoot" hidden>
+    <div class="hint" style="text-align:center;margin-bottom:4px">Fix anything by tapping it. Then:</div>
+    <div class="decide">
+      <button class="disc" id="fmDiscard" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Discard</button>
+      <button class="sv" id="fmSaveBig" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Save</button>
+    </div>
+    <div class="hint" style="text-align:center">Either way, you're back to listening for the next idea</div>
+  </div>
+  <div class="formfoot" id="fmTypeFoot">
     <button class="talk" id="fmTalk"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="fmTalkLbl">Talk again</span></button>
     <div class="hint" id="fmTalkHint">Adds to what's here</div>
   </div>
@@ -241,7 +276,7 @@ textarea.in{resize:none;line-height:1.45;min-height:110px}
 <section id="v-detail" class="view phone" hidden>
   <div class="bar">
     <button class="lnk" id="dtBack"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Ideas</button>
-    <div class="saved" id="dtSaved"></div>
+    <div style="display:flex;align-items:center;gap:10px"><div class="saved" id="dtSaved"></div><button class="donebtn" id="dtDone" type="button"></button></div>
   </div>
   <div id="dtHost" style="display:flex;flex-direction:column;flex:1"></div>
 </section>
@@ -295,7 +330,7 @@ textarea.in{resize:none;line-height:1.45;min-height:110px}
 /* ====== config ====== */
 var SERVER = 'https://script.google.com/macros/s/AKfycbyCffcZK2qo6vTR1n_IWfpL5V227zDGP9WdhyduSzQmGICoE7WUxLstOl4z-a1BRczk/exec';
 (function(){ try { var q = new URLSearchParams(location.search).get('server'); if (q) SERVER = q; } catch (e) {} })();
-var VERSION = 'v3';
+var VERSION = 'v4';
 var AWAY_MS = 60 * 1000; // phone: back after this long → straight to listening
 
 /* ====== helpers ====== */
@@ -329,7 +364,15 @@ function fmtDate(iso) {
 function dayLow(iso) { var d = fmtDate(iso); return d === 'Today' || d === 'Yesterday' ? d.toLowerCase() : d; }
 function firstWords(s) { return String(s || '').replace(/\s+/g, ' ').trim().split(' ').slice(0, 7).join(' ').replace(/[.,;:!?]+$/, ''); }
 var toastT;
-function toast(msg) { var t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 2800); }
+// toast('Saved') or toast('Marked done', { label: 'Undo', fn: … }) — the action button keeps it up longer
+function toast(msg, action) {
+  var t = $('toast'); t.textContent = ''; t.hidden = false;
+  t.classList.toggle('top', S.view === 'listen');
+  t.appendChild(el('span', { class: 'tm', text: msg }));
+  if (action) t.appendChild(el('button', { type: 'button', class: 'ta', onclick: function () { t.hidden = true; clearTimeout(toastT); action.fn(); } }, [action.label]));
+  clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, action ? 6000 : 2800);
+}
+function hideToast() { clearTimeout(toastT); $('toast').hidden = true; }
 function busy(on, txt) { $('busy').hidden = !on; if (txt) $('busyTxt').textContent = txt; }
 
 /* ====== state ====== */
@@ -337,11 +380,12 @@ var S = {
   code: ls('ii_code'),
   ideas: ls('ii_ideas') || [],
   outbox: ls('ii_outbox') || [],
-  filter: 'open', search: '',
+  filter: 'open', search: '', doneOpen: false,
   draft: { name: '', description: '', priority: 'medium' },
   sel: null,           // selected idea id
   view: null,          // phone view
   listenFor: 'new',    // 'new' | 'append' | 'desk'
+  voiceForm: false,    // form reached by speaking: shows Discard / Save, then back to listening
   online: true,
   hiddenAt: 0
 };
@@ -558,7 +602,7 @@ function finishListening() {
       busy(false);
       S.draft.name = f.name || S.draft.name; S.draft.description = f.description;
       if (f.priority) S.draft.priority = f.priority;
-      toForm();
+      toForm(false, true);
     });
   });
 }
@@ -592,28 +636,39 @@ function prioSeg(host, get, set, cls) {
     host.appendChild(b);
   });
 }
-function toForm(focusName) {
+function toForm(focusName, voice) {
   show('form');
+  S.voiceForm = !!voice;
+  $('fmVoiceFoot').hidden = !voice; $('fmTypeFoot').hidden = !!voice;
+  $('fmCancel').hidden = !!voice; $('fmSave').style.visibility = voice ? 'hidden' : '';
+  $('fmTitle').textContent = voice ? 'Your idea' : 'New idea';
   $('fmName').value = S.draft.name; $('fmDesc').value = S.draft.description;
   prioSeg($('fmPrio'), function () { return S.draft.priority; }, function (p) { S.draft.priority = p; });
   var has = S.draft.name || S.draft.description;
   $('fmTalkLbl').textContent = has ? 'Talk again' : 'Talk it out';
   $('fmTalkHint').textContent = has ? 'Adds to what\'s here' : 'Say it — the name and details get written for you';
   if (focusName) $('fmName').focus();
-  else if (!has) setTimeout(function () { $('fmName').focus(); }, 60);
+  else if (!has && !voice) setTimeout(function () { $('fmName').focus(); }, 60);
 }
 $('fmName').oninput = function () { S.draft.name = this.value; };
 $('fmDesc').oninput = function () { S.draft.description = this.value; };
 $('fmTalk').onclick = function () { startListening((S.draft.name || S.draft.description) ? 'append' : 'new', true); };
 $('fmCancel').onclick = function () { resetDraft(); show('list'); renderAll(); };
 $('fmSave').onclick = function () { saveDraft(S.draft, 'phone'); };
+$('fmSaveBig').onclick = function () { if (document.activeElement) document.activeElement.blur(); saveDraft(S.draft, 'voice'); };
+$('fmDiscard').onclick = function () {
+  var gone = Object.assign({}, S.draft);
+  if (document.activeElement) document.activeElement.blur();
+  resetDraft(); startListening('new');
+  toast('Discarded', { label: 'Undo', fn: function () { stopRec(true); S.draft = gone; toForm(false, true); } });
+};
 
 /* ====== saving + look-alike ====== */
 var pendingSave = null; // {idea, origin}
 function saveDraft(d, origin) {
   var name = String(d.name || '').trim(), desc = String(d.description || '').trim();
   if (!name && !desc) { toast('Say or type the idea first'); return; }
-  var idea = { id: uid(), name: name || firstWords(desc), description: desc, priority: d.priority || 'medium', source: origin };
+  var idea = { id: uid(), name: name || firstWords(desc), description: desc, priority: d.priority || 'medium', source: origin === 'voice' ? 'phone' : origin };
   pendingSave = { idea: idea, origin: origin };
   busy(true, 'Saving…');
   api('save', { idea: idea, mode: 'auto' }).then(function (j) {
@@ -647,8 +702,9 @@ function chooseMatch(mode, targetId) {
 }
 function afterSaved(id, origin, msg) {
   pendingSave = null;
-  toast(msg);
+  if (origin !== 'voice') toast(msg);
   if (origin === 'desk') { $('qName').value = ''; $('qDesc').value = ''; S.dq = { priority: 'medium' }; paintQPrio(); $('qLive').hidden = true; S.sel = id; renderAll(); $('qName').focus(); }
+  else if (origin === 'voice') { resetDraft(); S.sel = id; startListening('new'); toast(msg === 'Saved' ? 'Saved — say the next one' : msg); }
   else { resetDraft(); S.sel = id; S.filter = 'open'; show('list'); renderAll(); }
 }
 function showMatch(match, why, idea, origin) {
@@ -687,45 +743,75 @@ function showMatch(match, why, idea, origin) {
 function closeMatch() { $('sheetHost').textContent = ''; $('qMatch').hidden = true; }
 
 /* ====== list ====== */
-function filtered() {
+// Open ideas grouped by priority; done ideas tucked into a "Done" section at the bottom.
+function matches(i) {
   var q = S.search.trim().toLowerCase();
-  return S.ideas.filter(function (i) {
-    if (S.filter === 'open' && i.status === 'done') return false;
-    if (S.filter === 'done' && i.status !== 'done') return false;
-    if (!q) return true;
-    var hay = (i.name + ' ' + i.description + ' ' + (i.additions || []).map(function (a) { return a.text; }).join(' ')).toLowerCase();
-    return q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
-  });
+  if (!q) return true;
+  var hay = (i.name + ' ' + i.description + ' ' + (i.additions || []).map(function (a) { return a.text; }).join(' ')).toLowerCase();
+  return q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
 }
-function renderChips(host) {
-  host.textContent = '';
-  [['open', 'Open'], ['done', 'Done'], ['all', 'All']].forEach(function (c) {
-    host.appendChild(el('button', { type: 'button', 'aria-pressed': String(S.filter === c[0]), onclick: function () { S.filter = c[0]; renderAll(); } }, [c[1]]));
-  });
+var CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function itemRow(i, desk) {
+  var done = i.status === 'done';
+  var chk = el('button', { type: 'button', class: 'chk' + (done ? ' on' : ''), 'aria-label': done ? 'Restore "' + i.name + '" to open ideas' : 'Mark "' + i.name + '" done' });
+  chk.appendChild(el('span', { class: 'c' })); chk.firstChild.innerHTML = CHECK;
+  var row = el('div', { class: 'item' + (desk && S.sel === i.id ? ' sel' : '') + (done ? ' isdone' : '') }, [
+    chk,
+    el('button', { type: 'button', class: 'row', onclick: function () { openIdea(i.id); } }, [
+      el('div', { class: 't' }, [el('span', { class: 'nm', dir: 'auto', text: i.name }), el('span', { class: 'dt', text: fmtDate(i.updated || i.created) })]),
+      (desk ? null : (i.description ? el('span', { class: 'ds', dir: 'auto', text: i.description }) : null)),
+      i.pending ? el('span', { class: 'pend', text: 'Not synced yet' }) : null
+    ])
+  ]);
+  chk.onclick = function () {
+    // show the tick first, then move it, so the tap feels answered
+    chk.classList.toggle('on', !done); row.classList.add('leaving');
+    setTimeout(function () { setDone(i.id, !done); }, 320);
+  };
+  return row;
 }
+function setDone(id, done, quiet) {
+  var i = S.ideas.filter(function (x) { return x.id === id; })[0];
+  if (!i) return;
+  var st = done ? 'done' : 'open';
+  if (i.status !== st) { i.status = st; change(i, { status: st }); }
+  renderAll();
+  if (!quiet) toast(done ? 'Done: ' + i.name : 'Back in open ideas', { label: 'Undo', fn: function () { setDone(id, !done, true); } });
+}
+function renderChips(host) { host.textContent = ''; host.hidden = true; }
 function renderGroups(host, desk) {
   host.textContent = '';
-  var list = filtered();
-  if (!list.length) {
-    var msg = S.ideas.length ? (S.search ? 'Nothing matches "' + S.search + '".' : S.filter === 'done' ? 'No done ideas yet.' : 'No open ideas.') : (desk ? 'No ideas yet. Type one above and press Enter.' : 'No ideas yet.\nTap + and say your first one.');
-    host.appendChild(el('div', { class: 'empty', style: 'white-space:pre-line', text: msg }));
+  var list = S.ideas.filter(matches);
+  var open = list.filter(function (i) { return i.status !== 'done'; });
+  var done = list.filter(function (i) { return i.status === 'done'; })
+    .sort(function (a, b) { return String(b.updated).localeCompare(String(a.updated)); });
+  if (!S.ideas.length) {
+    host.appendChild(el('div', { class: 'empty', style: 'white-space:pre-line', text: desk ? 'No ideas yet. Type one above and press Enter.' : 'No ideas yet.\nTap + and say your first one.' }));
     return;
   }
+  if (!open.length) host.appendChild(el('div', { class: 'empty', style: 'white-space:pre-line;padding:28px 10px', text: S.search ? 'No open ideas match "' + S.search + '".' : 'All done. Nice.\nTap + to add the next idea.' }));
   PRIOS.forEach(function (p) {
-    var items = list.filter(function (i) { return i.priority === p; })
-      .sort(function (a, b) { return (a.status === 'done') - (b.status === 'done') || String(b.updated).localeCompare(String(a.updated)); });
+    var items = open.filter(function (i) { return i.priority === p; })
+      .sort(function (a, b) { return String(b.updated).localeCompare(String(a.updated)); });
     if (!items.length) return;
     host.appendChild(el('div', { class: 'ghead' }, [el('span', { class: 'dot', style: 'background:' + PR[p].dot }), PR[p].label, el('span', { class: 'n', text: String(items.length) })]));
     var card = el('div', { class: 'card' });
-    items.forEach(function (i) {
-      card.appendChild(el('button', { type: 'button', class: 'row' + (desk && S.sel === i.id ? ' sel' : '') + (i.status === 'done' ? ' isdone' : ''), onclick: function () { openIdea(i.id); } }, [
-        el('div', { class: 't' }, [el('span', { class: 'nm', dir: 'auto', text: i.name }), el('span', { class: 'dt', text: fmtDate(i.updated || i.created) })]),
-        (desk ? null : (i.description ? el('span', { class: 'ds', dir: 'auto', text: i.description }) : null)),
-        i.pending ? el('span', { class: 'pend', text: 'Not synced yet' }) : null
-      ]));
-    });
+    items.forEach(function (i) { card.appendChild(itemRow(i, desk)); });
     host.appendChild(card);
   });
+  if (!done.length) return;
+  var expanded = S.doneOpen || !!S.search.trim();
+  var head = el('button', { type: 'button', class: 'donehead', 'aria-expanded': String(expanded), onclick: function () { S.doneOpen = !S.doneOpen; renderAll(); } }, [
+    el('span', { class: 'dd' }), 'Done', el('span', { class: 'n', text: String(done.length) }), el('span', { class: 'chev' })
+  ]);
+  head.firstChild.innerHTML = CHECK.replace('width="14" height="14"', 'width="11" height="11"');
+  head.lastChild.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  host.appendChild(head);
+  if (!expanded) return;
+  var card = el('div', { class: 'card' });
+  done.forEach(function (i) { card.appendChild(itemRow(i, desk)); });
+  host.appendChild(card);
+  host.appendChild(el('div', { class: 'hint', style: 'text-align:center;padding:8px', text: 'Tap a green check to put an idea back on the open list' }));
 }
 function openIdea(id) {
   S.sel = id;
@@ -792,11 +878,15 @@ function renderDetail(host, desk) {
     if (!delArmed) { delArmed = true; del.textContent = 'Tap again to delete for good'; setTimeout(function () { delArmed = false; del.textContent = 'Delete'; }, 4000); return; }
     removeIdea(i.id);
   } }, ['Delete']);
+  var toggle = function () { flushDetail(); var d = i.status !== 'done'; if (!desk) show('list'); setDone(i.id, d); };
   var foot = el('div', { class: 'dfoot' }, [
-    el('button', { class: 'btn dark', type: 'button', style: desk ? 'flex:0 0 auto' : '', onclick: function () { var st = i.status === 'done' ? 'open' : 'done'; i.status = st; change(i, { status: st }); toast(st === 'done' ? 'Marked done' : 'Back on the open list'); if (!desk) { show('list'); } renderAll(); } },
-      [i.status === 'done' ? 'Reopen' : 'Mark done']),
+    desk ? el('button', { class: 'donebtn' + (i.status === 'done' ? ' undo' : ''), type: 'button', style: 'flex:0 0 auto', onclick: toggle }, [i.status === 'done' ? 'Restore to open' : '✓ Done']) : null,
     del
   ]);
+  if (!desk) {
+    var b = $('dtDone'); b.className = 'donebtn' + (i.status === 'done' ? ' undo' : ''); b.onclick = toggle;
+    b.innerHTML = i.status === 'done' ? 'Restore' : CHECK.replace('width="14" height="14"', 'width="18" height="18"') + 'Done';
+  }
   if (desk) foot.style.flexDirection = 'row';
   host.appendChild(body); host.appendChild(foot);
   setTimeout(function () { grow(desc); }, 0);
